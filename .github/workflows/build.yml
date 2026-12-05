@@ -19,8 +19,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
-
       - name: Sediakan keystore (jika ada dalam Secrets)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -56,14 +54,15 @@ jobs:
           path: out/*.apk
 
       - name: Terbitkan di Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: FB Downloader 1.0.${{ github.run_number }}
-          body: |
-            **Muat turun:**
-            - `arm64` — untuk kebanyakan telefon (2017 ke atas)
-            - `armv7` — untuk telefon lama 32-bit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="1.0.${GITHUB_RUN_NUMBER}"
+          cat > notes.md <<'NOTES'
+          **Muat turun:**
+          - `arm64` untuk kebanyakan telefon (2017 ke atas)
+          - `armv7` untuk telefon lama 32-bit
 
-            Buka fail APK di telefon dan benarkan "Install unknown apps" jika diminta.
-          files: out/*.apk
+          Buka fail APK di telefon dan benarkan "Install unknown apps" jika diminta.
+          NOTES
+          gh release create "v${V}" out/*.apk --title "FB Downloader ${V}" --notes-file notes.md --target "${GITHUB_SHA}"
