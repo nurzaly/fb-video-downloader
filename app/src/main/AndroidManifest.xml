@@ -30,7 +30,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Muncul dalam menu "Share" app Facebook -->
+            <!-- Muncul dalam menu "Share" app Facebook, TikTok, YouTube dll. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -23,12 +23,12 @@ data class SavedFile(
 
 /**
  * Salin fail siap muat turun ke storan awam supaya nampak dalam Galeri / Muzik:
- *  - video -> Movies/FB Downloader
- *  - audio -> Music/FB Downloader
- *  - lain-lain -> Download/FB Downloader
+ *  - video -> Movies/Video Downloader
+ *  - audio -> Music/Video Downloader
+ *  - lain-lain -> Download/Video Downloader
  */
 object Storage {
-    private const val FOLDER = "FB Downloader"
+    private const val FOLDER = "Video Downloader"
 
     private fun mimeOf(file: File): String = when (file.extension.lowercase()) {
         "mp4" -> "video/mp4"

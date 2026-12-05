@@ -13,8 +13,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +26,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -48,7 +52,10 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -135,9 +142,9 @@ private fun MainScreen(vm: DownloadViewModel) {
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("FB Downloader", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Video Downloader", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Tampal link video Facebook, atau tekan Share › FB Downloader dalam app Facebook.",
+            "Tampal link video (Facebook, TikTok, YouTube…), atau tekan Share › Video Downloader dalam app tersebut.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -146,7 +153,7 @@ private fun MainScreen(vm: DownloadViewModel) {
             value = state.url,
             onValueChange = vm::setUrl,
             label = { Text("Link video") },
-            placeholder = { Text("https://www.facebook.com/…") },
+            placeholder = { Text("https://…") },
             singleLine = true,
             enabled = !state.busy,
             modifier = Modifier.fillMaxWidth(),
@@ -158,6 +165,29 @@ private fun MainScreen(vm: DownloadViewModel) {
                 }
             },
         )
+
+        val platform = remember(state.url) { Platform.detect(state.url) }
+        if (platform != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(Color(platform.color))
+                )
+                Text(
+                    "Dikesan: ${platform.label}",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            if (platform == Platform.YOUTUBE) {
+                Text(
+                    "YouTube kadang-kadang menyekat muat turun. Jika gagal, tekan \"Kemas kini enjin\".",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
 
         OutlinedButton(
             onClick = {
@@ -248,7 +278,7 @@ private fun MainScreen(vm: DownloadViewModel) {
             Text("Kemas kini enjin muat turun")
         }
         Text(
-            "Tekan jika muat turun mula gagal — Facebook kerap tukar sistem mereka.\n" +
+            "Tekan jika muat turun mula gagal — laman video kerap tukar sistem mereka.\n" +
                 "Muat turun hanya video anda sendiri atau yang mendapat izin pemilik.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

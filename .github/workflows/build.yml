@@ -44,8 +44,8 @@ jobs:
         run: |
           mkdir -p out
           V="1.0.${GITHUB_RUN_NUMBER}"
-          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "out/FB-Downloader-${V}-arm64.apk"
-          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "out/FB-Downloader-${V}-armv7.apk"
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "out/Video-Downloader-${V}-arm64.apk"
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "out/Video-Downloader-${V}-armv7.apk"
           ls -la out
 
       - uses: actions/upload-artifact@v4
@@ -65,4 +65,4 @@ jobs:
 
           Buka fail APK di telefon dan benarkan "Install unknown apps" jika diminta.
           NOTES
-          gh release create "v${V}" out/*.apk --title "FB Downloader ${V}" --notes-file notes.md --target "${GITHUB_SHA}"
+          gh release create "v${V}" out/*.apk --title "Video Downloader ${V}" --notes-file notes.md --target "${GITHUB_SHA}"

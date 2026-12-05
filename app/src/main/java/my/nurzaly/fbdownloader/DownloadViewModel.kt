@@ -20,6 +20,30 @@ enum class Quality(val label: String) {
     AUDIO("Audio MP3"),
 }
 
+enum class Platform(val label: String, val color: Long) {
+    FACEBOOK("Facebook", 0xFF1877F2),
+    TIKTOK("TikTok", 0xFF25F4EE),
+    YOUTUBE("YouTube", 0xFFFF0000),
+    INSTAGRAM("Instagram", 0xFFC13584),
+    OTHER("Laman lain", 0xFF78909C);
+
+    companion object {
+        /** Kenal pasti platform dari link; null jika tiada link. */
+        fun detect(text: String): Platform? {
+            val url = DownloadViewModel.extractUrl(text) ?: return null
+            val host = runCatching { java.net.URI(url).host.orEmpty().lowercase() }.getOrDefault("")
+            fun matches(vararg domains: String) = domains.any { host == it || host.endsWith(".$it") }
+            return when {
+                matches("facebook.com", "fb.watch", "fb.com") -> FACEBOOK
+                matches("tiktok.com") -> TIKTOK
+                matches("youtube.com", "youtu.be") -> YOUTUBE
+                matches("instagram.com") -> INSTAGRAM
+                else -> OTHER
+            }
+        }
+    }
+}
+
 data class UiState(
     val url: String = "",
     val quality: Quality = Quality.HD,
@@ -43,7 +67,7 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setQuality(q: Quality) = _state.update { it.copy(quality = q) }
 
-    /** Teks dari menu Share Facebook biasanya ada ayat + link; ambil link sahaja. */
+    /** Teks dari menu Share biasanya ada ayat + link; ambil link sahaja. */
     fun onSharedText(text: String) {
         val url = extractUrl(text) ?: text.trim()
         _state.update { it.copy(url = url, status = "Link diterima. Tekan Muat turun.", isError = false) }
@@ -136,7 +160,7 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
         runCatching { YoutubeDL.getInstance().destroyProcessById(id) }
     }
 
-    /** Facebook kerap tukar sistem; kemas kini yt-dlp tanpa perlu install APK baharu. */
+    /** Laman video kerap tukar sistem; kemas kini yt-dlp tanpa perlu install APK baharu. */
     fun updateEngine() {
         if (_state.value.busy) return
         val ctx = getApplication<Application>()
@@ -171,9 +195,9 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
             "login" in lower || "logged-in" in lower || "cookies" in lower || "private" in lower ->
                 "Video ini private atau perlu login. Hanya video public boleh dimuat turun."
             "unsupported url" in lower ->
-                "Link tidak disokong. Pastikan ia link video/reel Facebook."
+                "Link tidak disokong. Pastikan ia link video yang betul."
             "cannot parse data" in lower || "unable to extract" in lower || "no video formats" in lower ->
-                "Gagal baca video. Facebook mungkin buat perubahan — tekan \"Kemas kini enjin\" dan cuba lagi."
+                "Gagal baca video. Laman itu mungkin buat perubahan — tekan \"Kemas kini enjin\" dan cuba lagi."
             else -> {
                 val line = raw.lineSequence().lastOrNull { it.isNotBlank() }?.take(250)
                 "Gagal: ${line ?: e.javaClass.simpleName}"
