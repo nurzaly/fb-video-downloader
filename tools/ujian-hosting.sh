@@ -14,6 +14,7 @@
 set -u
 
 URL="${1:-}"
+case "$URL" in http://*|https://*) ;; *) URL="" ;; esac
 WEBDIR="${WEBDIR:-}"
 BASE="$HOME/ytdlp-test"
 BIN="$BASE/bin"
@@ -97,9 +98,20 @@ FFMPEG_OK=0
 if have ffmpeg; then
   ok "FFmpeg sistem sudah ada: $(ffmpeg -version 2>&1 | head -1 | cut -c1-60)"; FFMPEG_OK=1
 elif [ -n "$FF_ASSET" ]; then
-  if curl -fsSL --max-time 300 -o "$BASE/tmp/ff.tar.xz" \
-      "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/$FF_ASSET.tar.xz" && \
-     tar -xJf "$BASE/tmp/ff.tar.xz" -C "$BASE/tmp" 2>/dev/null; then
+  EXTRACTED=0
+  if ! curl -fsSL --max-time 600 -o "$BASE/tmp/ff.tar.xz" \
+      "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/$FF_ASSET.tar.xz"; then
+    bad "Tidak dapat muat turun FFmpeg dari GitHub"
+  elif tar -xJf "$BASE/tmp/ff.tar.xz" -C "$BASE/tmp" 2>/dev/null; then
+    EXTRACTED=1
+  elif have python3 && python3 -c 'import sys,tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2])' \
+         "$BASE/tmp/ff.tar.xz" "$BASE/tmp" 2>/dev/null; then
+    info "tar tiada sokongan xz — diekstrak menggunakan Python"
+    EXTRACTED=1
+  else
+    bad "FFmpeg dimuat turun tetapi tidak dapat diekstrak (tiada xz)"
+  fi
+  if [ "$EXTRACTED" = 1 ]; then
     cp "$BASE/tmp/$FF_ASSET/bin/ffmpeg" "$BASE/tmp/$FF_ASSET/bin/ffprobe" "$BIN/" && chmod +x "$BIN/ffmpeg" "$BIN/ffprobe"
     rm -rf "$BASE/tmp/ff.tar.xz" "$BASE/tmp/$FF_ASSET"
     if "$BIN/ffmpeg" -version >/dev/null 2>&1; then
@@ -107,34 +119,40 @@ elif [ -n "$FF_ASSET" ]; then
     else
       bad "FFmpeg dimuat turun tetapi tidak boleh dijalankan"
     fi
-  else
-    bad "Tidak dapat muat turun / ekstrak FFmpeg (perlukan 'tar' dengan sokongan xz)"
   fi
+  rm -f "$BASE/tmp/ff.tar.xz"
 fi
 
 # -----------------------------------------------------------------------------
 echo; echo "== 4. Ujian sambungan ke laman video =="
 if [ -n "$YTDLP" ]; then
-  test_site() { # $1=label $2=url
+  test_site() { # $1=label $2=url $3=1 jika kegagalan hanya amaran
     local out
     if out="$(timeout 90 "$YTDLP" --no-warnings --simulate --no-playlist \
               --print '%(extractor)s | %(title).50s | %(duration)ss' "$2" 2>&1)"; then
       ok "$1: $(echo "$out" | tail -1)"
     else
-      bad "$1: $(echo "$out" | grep -i error | tail -1 | cut -c1-160)"
+      local msg; msg="$1: $(echo "$out" | grep -i error | tail -1 | cut -c1-160)"
+      if [ "${3:-0}" = 1 ]; then warn "$msg"; else bad "$msg"; fi
     fi
   }
   # Video ujian rasmi yt-dlp (pendek, untuk tujuan ujian)
-  test_site "YouTube" "https://www.youtube.com/watch?v=BaW_jenozKc"
-  [ -n "$URL" ] && test_site "Link awak" "$URL"
+  test_site "YouTube" "https://www.youtube.com/watch?v=jNQXAC9IVRw" 1
+  if [ -n "$URL" ]; then
+    test_site "Link awak" "$URL"
+  else
+    warn "Tiada link video diberi — jalankan semula dengan link sebenar: bash ujian-hosting.sh \"https://...\""
+  fi
 else
   warn "Langkau — yt-dlp tidak berjalan"
 fi
 
 # -----------------------------------------------------------------------------
 echo; echo "== 5. Ujian muat turun sebenar (had 50MB, fail dipadam selepas ujian) =="
-if [ -n "$YTDLP" ]; then
-  DL_URL="${URL:-https://www.youtube.com/watch?v=BaW_jenozKc}"
+if [ -n "$YTDLP" ] && [ -z "$URL" ]; then
+  warn "Langkau — tiada link video diberi"
+elif [ -n "$YTDLP" ]; then
+  DL_URL="$URL"
   FMT="b"; [ "$FFMPEG_OK" = 1 ] && FMT="bv*[height<=720]+ba/b[height<=720]/b"
   START=$(date +%s)
   if out="$(timeout 300 "$YTDLP" --no-warnings --no-playlist --max-filesize 50M \
